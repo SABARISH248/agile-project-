@@ -1,4 +1,22 @@
 // Vercel Serverless Function entry point
-// This file simply exports the Express app defined in the backend.
-const app = require('./../backend/src/app');
-module.exports = app;
+const mongoose = require('mongoose');
+const app = require('../backend/src/app');
+const { connectDB } = require('../backend/src/config/db');
+
+let dbPromise = null;
+
+const ensureDbConnected = async () => {
+  if (mongoose.connection.readyState === 1) return;
+  if (!dbPromise) {
+    dbPromise = connectDB().catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
+  }
+  await dbPromise;
+};
+
+module.exports = async (req, res) => {
+  await ensureDbConnected();
+  return app(req, res);
+};
